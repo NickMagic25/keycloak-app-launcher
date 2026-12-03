@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/NickMagic25/keycloak-app-launcher/v0.1.0/config.schema.json
+# Copy to config.yaml and serve the launcher over HTTPS.
+# This file is public browser configuration. Do not put secrets here.
+version: 1
+
+branding:
+  name: App Launcher
+  subtitle: Your apps, in one place.
+  footer: ""
+
+keycloak:
+  url: https://sso.example.com
+  realm: example
+  clientId: app-launcher
+  # Use app_roles for a dedicated scoped mapper, or realm_access.roles for
+  # Keycloak's standard realm-role claim. Nested object paths are supported.
+  rolesClaim: app_roles
+
+applications:
+  - id: dashboards
+    name: Dashboards
+    description: Metrics and observability.
+    url: https://dashboards.example.com/
+    # Show this link to every authenticated user.
+    authenticated: true
+
+  - id: library
+    name: Library
+    description: Your media collection.
+    url: https://library.example.com/
+    # Show when the user has any one of these roles.
+    roles:
+      - library-admin
+      - library-viewer

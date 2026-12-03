@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <meta id="page-description" name="description" content="Your apps, in one place.">
+    <title>App Launcher</title>
+    <link rel="stylesheet" href="/app.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to apps</a>
+    <div class="page-shell">
+      <header class="site-header">
+        <a id="brand-link" class="brand" href="/" aria-label="App Launcher home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="brand-name">App Launcher</span>
+        </a>
+        <nav class="header-actions" aria-label="Account and appearance">
+          <div id="account-controls" class="account-controls" hidden>
+            <span class="identity"><span id="user-initial" class="avatar" aria-hidden="true"></span><span id="user-name"></span></span>
+            <a id="account-link" class="quiet-link">Account settings</a>
+            <button id="signout-button" class="quiet-button" type="button">Sign out</button>
+          </div>
+          <button id="theme-button" class="theme-button" type="button" aria-label="Switch light or dark appearance">
+            <span class="theme-glyph" aria-hidden="true"></span>
+          </button>
+        </nav>
+      </header>
+      <main id="main" tabindex="-1">
+        <section id="status" class="status-panel" aria-live="polite" aria-atomic="true">
+          <span class="status-symbol" aria-hidden="true"></span>
+          <h1 id="status-title" tabindex="-1">Opening your workspace</h1>
+          <p id="status-message">Checking your session…</p>
+          <button id="retry-button" class="primary-button" type="button" hidden>Sign in again</button>
+        </section>
+        <section id="dashboard" aria-labelledby="workspace-title" hidden>
+          <div class="workspace-heading">
+            <div>
+              <p class="eyebrow">YOUR WORKSPACE</p>
+              <h1 id="workspace-title">Your apps.</h1>
+              <p id="workspace-description" class="workspace-description">Your apps, in one place.</p>
+            </div>
+            <span class="workspace-note">One account.<br>A familiar place.</span>
+          </div>
+          <div class="apps-toolbar">
+            <label class="search-field" for="app-search">
+              <span class="search-glyph" aria-hidden="true"></span>
+              <span class="sr-only">Search your apps</span>
+              <input id="app-search" type="search" placeholder="Find an app" autocomplete="off" spellcheck="false">
+            </label>
+            <p id="app-count" class="app-count" role="status" aria-live="polite"></p>
+          </div>
+          <ul id="app-grid" class="app-grid" aria-label="Your applications"></ul>
+          <div id="empty-state" class="empty-state" hidden>
+            <span class="empty-symbol" aria-hidden="true">E</span>
+            <h2 id="empty-title">A little quiet here</h2>
+            <p id="empty-message"></p>
+            <button id="clear-search" class="quiet-button" type="button" hidden>Clear search</button>
+          </div>
+          <p class="grid-note">Apps open in a new tab.</p>
+        </section>
+      </main>
+      <footer class="site-footer"><span id="footer-brand">App Launcher</span><span id="footer-message" hidden></span></footer>
+    </div>
+    <noscript><p class="noscript-message">JavaScript is required to sign in and open your apps.</p></noscript>
+  </body>
+</html>

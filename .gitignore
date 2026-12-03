@@ -1,0 +1,7 @@
+node_modules/
+dist/
+config.yaml
+.env
+.env.*
+.playwright-cli/
+output/

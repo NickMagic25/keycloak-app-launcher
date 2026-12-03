@@ -1,0 +1,134 @@
+name: Publish release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate release tag and image name
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected a stable vMAJOR.MINOR.PATCH tag.' >&2; exit 1; }
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: amd64,arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        id: metadata
+        with:
+          images: ${{ steps.release.outputs.image }}
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+      - name: Build and publish both architectures
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            VCS_REF=${{ github.sha }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=app-launcher
+          cache-to: type=gha,mode=max,scope=app-launcher
+          provenance: mode=max
+          sbom: true
+      - name: Report the immutable image
+        env:
+          IMAGE: ${{ steps.release.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "Published ${IMAGE}@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.1
+          cache: npm
+      - name: Build the static release bundle
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Package the static site and checksum
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          directory="keycloak-app-launcher-${RELEASE_TAG}-static"
+          staging="${RUNNER_TEMP}/${directory}"
+          mkdir -p "$staging" release
+          cp dist/index.html dist/app.js dist/app.css config.schema.json README.md LICENSE* NOTICE "$staging/"
+          cp config.example.yaml "$staging/config.yaml"
+          cp node_modules/yaml/LICENSE "$staging/LICENSE-yaml.txt"
+          source_date_epoch=$(git show -s --format=%ct HEAD)
+          tar --sort=name --mtime="@${source_date_epoch}" --owner=0 --group=0 --numeric-owner \
+            -C "$RUNNER_TEMP" -cf - "$directory" |
+            gzip -n > "release/${directory}.tar.gz"
+          (cd release && sha256sum "${directory}.tar.gz" > SHA256SUMS)
+      - name: Publish the GitHub Release and static assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          IMAGE: ${{ steps.release.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          notes="${RUNNER_TEMP}/release-notes.md"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          tag = os.environ['RELEASE_TAG']
+          repository = os.environ['GITHUB_REPOSITORY']
+          server = os.environ['GITHUB_SERVER_URL']
+          image = os.environ['IMAGE'] + '@' + os.environ['DIGEST']
+          body = f"""Container images are available for Linux amd64 and arm64.
+
+          Immutable image: `{image}`
+
+          The `keycloak-app-launcher-{tag}-static.tar.gz` asset contains the static site,
+          an example `config.yaml`, its schema, usage instructions, and license notices.
+          Replace `config.yaml` with your public Keycloak and application settings,
+          then serve the extracted directory over HTTPS. Verify downloads with `SHA256SUMS`.
+
+          [Configuration and deployment instructions]({server}/{repository}/blob/{tag}/README.md).
+          """
+          (Path(os.environ['RUNNER_TEMP']) / 'release-notes.md').write_text(body)
+          PY
+          archive="release/keycloak-app-launcher-${RELEASE_TAG}-static.tar.gz"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$archive" release/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_TAG" --notes-file "$notes"
+          else
+            gh release create "$RELEASE_TAG" "$archive" release/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --title "$RELEASE_TAG" --notes-file "$notes"
+          fi

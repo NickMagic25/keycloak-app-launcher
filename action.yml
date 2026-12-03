@@ -1,0 +1,20 @@
+name: Validate launcher configuration
+description: Validate YAML with the same parser and policy checks as Keycloak App Launcher
+inputs:
+  config:
+    description: Path to config.yaml in the checked-out caller repository
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 24.14.1
+    - name: Validate configuration
+      shell: bash
+      env:
+        ACTION_DIRECTORY: ${{ github.action_path }}
+        CONFIG_FILE: ${{ inputs.config }}
+      run: |
+        npm ci --ignore-scripts --prefix "$ACTION_DIRECTORY"
+        node "$ACTION_DIRECTORY/scripts/validate-config.mjs" "$CONFIG_FILE"

@@ -1,0 +1,9 @@
+Keycloak App Launcher
+Copyright 2026 Keycloak App Launcher contributors
+
+This project bundles the Keycloak JavaScript adapter, copyright Red Hat, Inc.
+and/or its affiliates and other contributors, under Apache License 2.0.
+See LICENSE-keycloak-js.txt and the license notices embedded in the bundle.
+
+This project also bundles the yaml library by Eemeli Aro under the ISC license.
+Its license notice is embedded in the browser bundle.

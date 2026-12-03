@@ -1,0 +1,56 @@
+# Create the ConfigMap from your own configuration before applying:
+# kubectl create configmap app-launcher-config --from-file=config.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-launcher
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: app-launcher}
+  template:
+    metadata:
+      labels: {app: app-launcher}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app-launcher
+          image: ghcr.io/nickmagic25/keycloak-app-launcher:v0.1.0
+          ports: [{name: http, containerPort: 8080}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          volumeMounts:
+            - {name: config, mountPath: /usr/share/nginx/html/config.yaml, subPath: config.yaml, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: app-launcher-config}
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-launcher
+spec:
+  selector: {app: app-launcher}
+  ports: [{name: http, port: 8080, targetPort: http}]

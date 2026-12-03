@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/NickMagic25/keycloak-app-launcher/main/config.schema.json",
+  "title": "Keycloak App Launcher configuration",
+  "type": "object",
+  "required": ["version", "keycloak", "applications"],
+  "properties": {
+    "version": { "const": 1 },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160, "default": "App Launcher" },
+        "subtitle": { "type": "string", "maxLength": 400, "default": "Your apps, in one place." },
+        "footer": { "type": "string", "maxLength": 400, "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "keycloak": {
+      "type": "object",
+      "required": ["url", "realm", "clientId"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 },
+        "realm": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 160 },
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\s\\u0000-\\u001f]+$" },
+        "rolesClaim": { "type": "string", "maxLength": 255, "pattern": "^[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$", "default": "app_roles" }
+      },
+      "additionalProperties": false
+    },
+    "applications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "url"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 160 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "description": { "type": "string", "maxLength": 400, "default": "" },
+          "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 },
+          "authenticated": { "type": "boolean", "default": false },
+          "roles": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 255 }, "default": [] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+services:
+  app-launcher:
+    image: ghcr.io/nickmagic25/keycloak-app-launcher:v0.1.0
+    user: "101:101"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,mode=1777
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./config.yaml
+        target: /usr/share/nginx/html/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
